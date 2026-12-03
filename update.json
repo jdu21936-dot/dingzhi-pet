@@ -1,6 +1,6 @@
 {
- "versionCode": 111,
- "versionName": "2.09",
+ "versionCode": 112,
+ "versionName": "2.10",
  "url": "https://raw.githubusercontent.com/jdu21936-dot/dingzhi-pet/main/dingzhi-pet.apk",
- "note": "去掉夜间自动压暗，角色恢复原色"
+ "note": "去掉夜间自动压暗，角色恢复原色；应用图标换成白发角色"
 }
