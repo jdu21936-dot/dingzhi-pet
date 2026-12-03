@@ -1,6 +1,6 @@
 {
- "versionCode": 115,
- "versionName": "2.13",
+ "versionCode": 116,
+ "versionName": "2.14",
  "url": "https://raw.githubusercontent.com/jdu21936-dot/dingzhi-pet/main/dingzhi-pet.apk",
- "note": "下载改为镜像优先，raw 只作兜底；读超时放宽到 45 秒"
+ "note": "下载后校验安装包版本，镜像缓存到旧包会自动换下一个地址"
 }
