@@ -1,6 +1,6 @@
 {
- "versionCode": 110,
- "versionName": "2.08",
+ "versionCode": 111,
+ "versionName": "2.09",
  "url": "https://raw.githubusercontent.com/jdu21936-dot/dingzhi-pet/main/dingzhi-pet.apk",
- "note": "新增两个角色：白发狼耳、棕发呆毛（共 6 个角色）；角色选择面板支持滚动"
+ "note": "去掉夜间自动压暗，角色恢复原色"
 }
