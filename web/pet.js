@@ -5,7 +5,9 @@ const CHARS = [
   { id: 'loop', name: '小人物', frames: true },
   { id: 'duo',  name: '双子',   frames: false, src: 'duo.png' },
   { id: 'a',    name: '黑发',   frames: false, src: 'char_a.png' },
-  { id: 'b',    name: '粉毛',   frames: false, src: 'char_b.png' }
+  { id: 'b',    name: '粉毛',   frames: false, src: 'char_b.png' },
+  { id: 'c',    name: '白发',   frames: false, src: 'char_c.png' },
+  { id: 'd',    name: '棕发',   frames: false, src: 'char_d.png' }
 ];
 let charIdx = 0;
 (function initChar() {
