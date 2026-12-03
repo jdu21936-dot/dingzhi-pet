@@ -267,7 +267,8 @@ html, body {
 /* 第二页整页切换，不叠在第一页上 */
 
 /* ---------- v1.53：作息 / 天气 / 换装 ---------- */
-#pet.night  { filter: brightness(.72) saturate(.9); }
+/* 夜间不再压暗角色（2026-12-03 用户反馈「每个角色都变成灰暗的」，删掉 brightness(.72)）。
+   深夜的氛围只靠分时段台词表达，画面保持原色。 */
 #pet.yawn   { animation: yawn 1.5s ease-in-out 1; }
 @keyframes yawn {
   0%   { transform: scale(1, 1); }
