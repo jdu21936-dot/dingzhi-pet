@@ -1,6 +1,6 @@
 {
- "versionCode": 113,
- "versionName": "2.11",
+ "versionCode": 114,
+ "versionName": "2.12",
  "url": "https://raw.githubusercontent.com/jdu21936-dot/dingzhi-pet/main/dingzhi-pet.apk",
- "note": "更新下载改为校验文件长度，半截包自动换镜像重下"
+ "note": "去掉接饼干和全家福两个互动，托盘精简为 9 项"
 }
