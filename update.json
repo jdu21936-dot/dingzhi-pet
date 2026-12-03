@@ -1,6 +1,6 @@
 {
- "versionCode": 109,
- "versionName": "2.07",
+ "versionCode": 110,
+ "versionName": "2.08",
  "url": "https://raw.githubusercontent.com/jdu21936-dot/dingzhi-pet/main/dingzhi-pet.apk",
- "note": "饼干直径加大到视口宽的 32%，从角色正上方居中落下；进入游戏角色先摆正中；分数与 +1 放大"
+ "note": "新增两个角色：白发狼耳、棕发呆毛（共 6 个角色）；角色选择面板支持滚动"
 }
