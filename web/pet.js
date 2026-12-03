@@ -681,13 +681,8 @@ function drawFrame(now) {
     drawDuoIntro(now);
   } else if (duoPose) {
     drawDuoPose(now);
-  } else if (familyShow) {
-    drawFamily(now);
-  } else if (game) {
-    tickGame(now, __dt);
-    if (game) drawGame(now);
   }
-  if (!duoIntro && !duoPose && !familyShow && !game) drawOutfit(now);
+  if (!duoIntro && !duoPose) drawOutfit(now);
   for (let i = BUBBLES.length - 1; i >= 0; i--) {
     const b = BUBBLES[i];
     const t = (now - b.t0) / LIFE;
@@ -752,7 +747,7 @@ function drawFrame(now) {
     ctx.restore();
   }
   const __now = now;
-  if (!duoIntro && !duoPose && !familyShow && !game) {
+  if (!duoIntro && !duoPose) {
     // 双子入场组合动画 / 插腰站姿互动期间跳过这些 canvas 绘制，避免打架
     drawChute(__now);
     drawPeek(__now);
@@ -1052,7 +1047,6 @@ function pickOne(arr) {
 
 // 眼神跟随：用独立的 translate 属性，不抢 transform（动画还在用 transform）
 function lookAt(clientX, clientY) {
-  if (game) return;   // 接饼干时横向由游戏接管，别跟 translate 抢
   const r = pet.getBoundingClientRect();
   if (!r.width) return;
   const cx = r.left + r.width / 2;
@@ -1241,11 +1235,11 @@ function drawBubbles(now) {
 }
 
 // 角色显隐的唯一裁决点。
-// 之前是各写各的：startGame 隐藏、duoIntro 播完无条件显示，两边撞上就成了「分身」——
+// 之前是各写各的：画布动画隐藏角色、duoIntro 播完又无条件显示，两边撞上就成了「分身」——
 // canvas 在画一个、<img> 也显着，位置只差几像素，看起来像两个。
 // 改成每帧按状态强制同步一次，任何一方改错都会在下一帧被纠正。
 function syncPetVisibility() {
-  const busy = !!(duoIntro || duoPose || familyShow);   // 接饼干不再算独占：角色复用 <img>
+  const busy = !!(duoIntro || duoPose);
   if (busy) {
     if (pet.style.visibility !== 'hidden') pet.style.visibility = 'hidden';
   } else if (pet.style.visibility === 'hidden') {
@@ -1261,8 +1255,6 @@ function endPinch() {
 function onDown(e) {
   noteTouch();
   // 双子组合出场动画 / 插腰站姿互动期间忽略触摸，避免把正在播放的动画拖走/打断
-  if (game) { game.x = clampGameX(e.touches[0].clientX); return; }
-  if (familyShow) { familyShow = null; pet.style.visibility = ''; return; }
   if (duoIntro || duoPose) {
     // 动画可以被手指打断：清掉状态、把角色显回来，然后继续走正常的按/拖逻辑
     duoIntro = null;
@@ -1342,7 +1334,6 @@ function onMove(e) {
     updatePinch(e.touches);
     return;
   }
-  if (game) { game.x = clampGameX(e.touches[0].clientX); return; }
   if (!press) return;
   const t = e.touches ? e.touches[0] : e;
   if (press.grabFood) {
@@ -1392,7 +1383,6 @@ function onUp(e) {
     if (remain < 2) endPinch();
     return;
   }
-  if (game) return;
   if (!press) return;
   if (press.dragged) bumpStat('drag');
   clearTimeout(press.holdTimer);
@@ -1554,9 +1544,7 @@ let duoPose = null;               // {t0} 双子插腰站姿定格互动（点�
 function clearOverlays(keep) {
   if (keep !== 'duoIntro') duoIntro = null;
   if (keep !== 'duoPose') duoPose = null;
-  if (keep !== 'family') familyShow = null;
-  if (keep !== 'game') game = null;
-  if (!duoIntro && !duoPose && !familyShow && !game) {
+  if (!duoIntro && !duoPose) {
     pet.style.visibility = '';
     pet.style.opacity = '';
   }
@@ -1574,7 +1562,6 @@ function duoImg(src) {
 // needImages: 提前预载的图（通常传 CHARS 里 a/b/duo 的 src 数组），
 // 若未预载，动画会在图就绪后自动从第 1 帧开始（不卡顿）。
 function startDuoIntro() {
-  if (game) return;                              // 接饼干进行中不抢角色
   const ch = curChar();
   if (!ch || ch.id !== 'duo') return;
   if (duoIntro) return;                          // 播放中不重入
@@ -1763,7 +1750,6 @@ function refreshDuoDisplay() {
 // 约 1.7s 后淡出切回 duo 合体。无新素材，只复用画布与缓存。
 
 function startDuoPose() {
-  if (game) return false;                        // 接饼干进行中不抢角色
   const ch = curChar();
   if (!ch || ch.id !== 'duo') return false;
   if (duoIntro) return false;                    // 入场动画播放中不叠加
@@ -2037,7 +2023,7 @@ function paintOutfit(ctx2, cx, top, neckY, u, bob, kind) {
 
 function drawOutfit(now) {
   if (outfit === 'none') return;
-  if (duoIntro || duoPose || familyShow || game) return;
+  if (duoIntro || duoPose) return;
   let r = null;
   try { r = objectRect(pet); } catch (e) {}
   if (!r || r.width < 8) return;
@@ -2056,268 +2042,6 @@ function drawOutfit(now) {
   for (let i = 0; i < slots.length; i++) {
     paintOutfit(ctx2, r.left + r.width * slots[i], top, neckY, u, bob, outfit);
   }
-}
-
-// ---------- 全家福：三个角色同框 ----------
-let familyShow = null;
-const FAMILY_DUR = 7200;
-
-function startFamily() {
-  if (game) return;                              // 接饼干进行中不抢角色
-  if (familyShow) { familyShow = null; pet.style.visibility = ''; return; }
-  clearOverlays('family');
-  familyShow = { t0: performance.now() };
-  pet.style.visibility = 'hidden';
-  duoImg('char_a.png');
-  duoImg('char_b.png');
-  spawnBubble(pickOne(['都来了', '热闹吧', '一起站会儿']));
-}
-
-function drawFamily(now) {
-  const f = familyShow;
-  const t = (now - f.t0) / 1000;
-  if (t > FAMILY_DUR / 1000) {
-    familyShow = null;
-    pet.style.visibility = '';
-    return;
-  }
-  const ctx2 = fx.getContext('2d');
-  const w = fx.clientWidth || window.innerWidth;
-  const h = fx.clientHeight || window.innerHeight;
-  const r = pet.getBoundingClientRect();
-  const boxTop = r.top > 0 ? r.top : h * 0.18;
-  const boxH = r.height > 10 ? r.height : h * 0.82;
-  const bw = r.width > 10 ? r.width : w * 0.5;
-
-  const trio = [];
-  const loopImg = frames.length ? frames[idx % frames.length] : null;
-  if (loopImg && loopImg.complete && loopImg.naturalWidth) trio.push(loopImg);
-  const pa = duoImg('char_a.png'), pb = duoImg('char_b.png');
-  if (pa && pa.complete && pa.naturalWidth) trio.push(pa);
-  if (pb && pb.complete && pb.naturalWidth) trio.push(pb);
-  if (!trio.length) return;
-
-  // 全屏：总宽吃满整个视口，整体垂直居中（原来按角色自身的 bw 算，只占中间一小块）
-  const totalW = w * 0.96;
-  const gap = totalW * 0.02;
-  const eachW = (totalW - gap * (trio.length - 1)) / trio.length;
-  let x = (w - totalW) / 2;
-  const fadeIn = Math.min(1, t / 0.35);
-  const fadeOut = t > FAMILY_DUR / 1000 - 0.5 ? Math.max(0, (FAMILY_DUR / 1000 - t) / 0.5) : 1;
-  ctx2.save();
-  ctx2.globalAlpha = Math.min(fadeIn, fadeOut);
-  for (let i = 0; i < trio.length; i++) {
-    const im = trio[i];
-    const sc = eachW / im.naturalWidth;
-    const dw = eachW;
-    const dh = im.naturalHeight * sc;
-    const ph = i * 1.15;
-    const bob = Math.sin(now / 480 + ph) * Math.max(1.5, boxH * 0.007);
-    const dx = x + i * (eachW + gap);
-    // 垂直居中，底部留出提示文字的位置
-    const dy = (h - dh) / 2 - h * 0.04 + bob;
-    ctx2.drawImage(im, dx, dy, dw, dh);
-    // 侧头看邻居：每 1.8s 换一次朝向
-    const look = Math.sin(now / 900 + ph) > 0.55 ? (i === 0 ? -1 : 1) : 0;
-    if (look) {
-      ctx2.globalAlpha = Math.min(fadeIn, fadeOut) * 0.85;
-      ctx2.fillStyle = '#fff8e6';
-      const ey = dy + dh * 0.19;
-      ctx2.beginPath();
-      ctx2.arc(dx + dw * 0.5 + look * dw * 0.055, ey, Math.max(1.4, dw * 0.024), 0, Math.PI * 2);
-      ctx2.fill();
-      ctx2.globalAlpha = Math.min(fadeIn, fadeOut);
-    }
-  }
-  ctx2.globalAlpha = Math.min(fadeIn, fadeOut) * 0.8;
-  ctx2.fillStyle = '#3a342e';
-  ctx2.font = '9px "Microsoft YaHei", sans-serif';
-  ctx2.textAlign = 'center';
-  ctx2.fillText('点一下关掉', w / 2, h - 14);
-  ctx2.textAlign = 'left';
-  ctx2.restore();
-}
-
-// ---------- 接饼干小游戏 ----------
-let game = null;
-
-// 接饼干时角色的横向位置必须夹在窗口内。手指划出这个 150px 宽的小窗口后
-// clientX 会是负数或几百，不夹的话角色直接被画到画布外，观感就是"一移动就消失"。
-function clampGameX(x) {
-  const vw = fx.clientWidth || window.innerWidth || 150;
-  // 角色内容约 94px 宽（object-fit:contain 后），半宽 47。
-  // 太靠边时整块被窗口裁掉，看着像"半个身子"，所以留 30% 视口做边距。
-  const pad = Math.max(20, vw * 0.14);
-  if (!(x === x)) return vw / 2;
-  return Math.max(pad, Math.min(vw - pad, x));
-}
-const GAME_TARGET = 10;
-
-function startGame() {
-  // 真机上量一次，日志里能直接看出自适应到底有没有生效
-  try {
-    const bx = objectRect(pet);
-    bridge.log('接饼干 u=' + gameUnit().toFixed(2)
-      + ' 角色宽=' + Math.round(bx ? bx.width : 0)
-      + ' 视口=' + Math.round(fx.clientWidth) + 'x' + Math.round(fx.clientHeight));
-  } catch (e) {}
-  if (game) {                               // 再点一次就退出，避免卡在隐藏状态
-    if (bridge && bridge.log) { try { bridge.log('接饼干：退出'); } catch (e) {} }
-    endGame(false);
-    return;
-  }
-  clearOverlays('game');
-  game = { cookies: [], score: 0, t0: performance.now(), next: 0, x: 0, speed: 46, miss: 0, pop: null };
-  const r = pet.getBoundingClientRect();
-  game.cx = r.left + r.width / 2;      // 角色原本的中心，横向平移以它为基准
-  const vw0 = fx.clientWidth || window.innerWidth || 150;
-  game.x = clampGameX(vw0 / 2);        // 进游戏先把角色摆到正中
-  // 不再隐藏角色。canvas 只画饼干和分数，角色本体仍由 <img> 显示，
-  // 大小/装扮/待机动画跟平时完全一样，横向位置用 translate 平移过去。
-  // 之前是「藏起 <img> + 自己在 canvas 里画一个」，两套尺寸算法一对不上就变小、就分身。
-  pet.style.visibility = '';
-  pet.style.translate = '0px 0px';
-  if (bridge && bridge.log) { try { bridge.log('接饼干：开始'); } catch (e) {} }
-  spawnBubble('接住饼干！');
-}
-
-// 接饼干界面里所有尺寸的自适应基准。
-// 不看视口宽，直接量「角色实际占多大」——objectRect 已经扣掉 object-fit:contain
-// 留下的左右透明边，返回的是画面里真正能看到的那块像素范围。
-// 于是不管双指放大缩小、还是换成 duo 双子（内容本来更宽），
-// 饼干相对角色的比例始终一样。94 是视口 150px 时单人角色的内容宽，作为 1.0 基准。
-const GAME_BASE_W = 94;      // 视口 150px 时单人角色的内容宽
-const GAME_BASE_VW = 150;    // 基准视口宽
-function gameUnit(w) {
-  const vw = w || fx.clientWidth || window.innerWidth || GAME_BASE_VW;
-  const uView = vw / GAME_BASE_VW;          // 窗口被双指放大后视口变宽
-  let uRole = 0;                            // 角色本身在画面里占多宽
-  try {
-    const box = objectRect(pet);
-    if (box && box.width > 8) uRole = box.width / GAME_BASE_W;
-  } catch (e) {}
-  // 两个口径取大的那个：视口没变但角色变大、或角色量不到，都能跟上
-  return Math.max(0.7, Math.min(2.6, Math.max(uView, uRole || 0)));
-}
-
-function tickGame(now, dt) {
-  const g = game;
-  if (!g) return;
-  const w = fx.clientWidth || window.innerWidth;
-  const h = fx.clientHeight || window.innerHeight;
-  if (now - g.t0 > 45000) { endGame(false); return; }   // 45s 兜底，不能让 pet 一直不可见
-  if (now - g.t0 > g.next) {
-    g.next = now - g.t0 + Math.max(380, 900 - g.score * 40);
-    const u = gameUnit(w);
-    // 半径取视口宽的 16%：129px 视口下直径约 41px，肉眼就是一颗大饼干
-    const cw = Math.max(18, w * 0.16);
-    const pad = cw + 4;
-    // 落在角色正上方附近（左右各四分之一屏），居中、也接得住
-    let cx0 = g.x + (Math.random() - 0.5) * w * 0.55;
-    cx0 = Math.max(pad, Math.min(w - pad, cx0));
-    g.cookies.push({
-      x: cx0,
-      y: -cw * 1.6,
-      vy: (g.speed + g.score * 7) * Math.max(0.8, u * 0.9),
-      spin: Math.random() * 6,
-      r: cw
-    });
-  }
-  const r = pet.getBoundingClientRect();
-  // 判定区改成「整个人」：原来只有 groundY..groundY+26 这么一条 26px 的窄带，
-  // 饼干按 62px/s 下落时一帧移动 1px 还好，但 score 高了 vy 到 130 就会滑过去；
-  // 更要紧的是横向用元素宽（object-fit:contain 的 img，左右各有透明边）算，看着
-  // 明明对准了却判不中。现在纵向吃掉从头顶到脚底，横向按画面里角色的真实半宽。
-  const bodyTop = r.top + r.height * 0.18;
-  const bodyBot = r.top + r.height * 0.96;
-  const halfW = Math.max(30, r.width * 0.40);
-  for (let i = g.cookies.length - 1; i >= 0; i--) {
-    const c = g.cookies[i];
-    c.y += c.vy * dt;
-    c.spin += dt * 3.2;
-    if (c.eat) continue;   // 已经在播放被吃掉的过程
-    if (c.y >= bodyTop && c.y <= bodyBot && Math.abs(c.x - g.x) < halfW) {
-      c.eat = now;                        // 标记被吃掉，动画放完再移除
-      g.score++;
-      g.pop = { t: now, x: c.x, y: c.y };
-      bumpStat('play');
-      react('chew', 420);                 // 角色嚼一下，看起来确实是吃掉了
-      if (g.score >= GAME_TARGET) { endGame(true); return; }
-      continue;
-    }
-    if (c.y > h + 16) { g.cookies.splice(i, 1); g.miss++; }
-  }
-}
-
-function drawGame(now) {
-  const g = game;
-  if (!g) return;
-  const ctx2 = fx.getContext('2d');
-  ctx2.setTransform(1, 0, 0, 1, 0, 0);   // 清掉可能残留的变换，避免角色被画到偏移位置
-  const r = pet.getBoundingClientRect();
-  const w = fx.clientWidth || window.innerWidth;
-  const h = fx.clientHeight || window.innerHeight;
-  // 角色不在这里画：让 <img> 自己显示、用 translate 平移，
-  // 尺寸/装扮/动画都跟平时一致，也不会和 DOM 那个撞成"分身"。
-  const baseCx = g.cx || (r.left + r.width / 2);
-  pet.style.translate = (g.x - baseCx).toFixed(1) + 'px 0px';
-  ctx2.save();
-  const gu = gameUnit(w);
-  // 一颗饼干：外圈饼身 + 三颗巧克力豆
-  function paintCookie(px, py, cr, spin, alpha) {
-    ctx2.save();
-    ctx2.globalAlpha = alpha;
-    ctx2.translate(px, py);
-    ctx2.rotate(spin);
-    ctx2.fillStyle = '#d9a86a';
-    ctx2.beginPath(); ctx2.arc(0, 0, cr, 0, Math.PI * 2); ctx2.fill();
-    ctx2.fillStyle = '#6b4a2a';
-    ctx2.beginPath(); ctx2.arc(-cr * 0.32, -cr * 0.28, cr * 0.19, 0, Math.PI * 2); ctx2.fill();
-    ctx2.beginPath(); ctx2.arc(cr * 0.35, cr * 0.20, cr * 0.19, 0, Math.PI * 2); ctx2.fill();
-    ctx2.beginPath(); ctx2.arc(cr * 0.08, cr * 0.42, cr * 0.15, 0, Math.PI * 2); ctx2.fill();
-    ctx2.restore();
-  }
-  const EAT_MS = 220;
-  const mouthY = r.top + r.height * 0.30;   // 大约嘴巴的位置，饼干往这里收
-  for (let i = g.cookies.length - 1; i >= 0; i--) {
-    const c = g.cookies[i];
-    const cr = c.r || Math.max(18, w * 0.16);
-    if (c.eat) {
-      const k = (now - c.eat) / EAT_MS;
-      if (k >= 1) { g.cookies.splice(i, 1); continue; }
-      const ex = c.x + (g.x - c.x) * k;          // 快速吸向角色
-      const ey = c.y + (mouthY - c.y) * k;
-      paintCookie(ex, ey, cr * (1 - k * 0.85), c.spin + k * 3, 1 - k * k);
-      continue;
-    }
-    paintCookie(c.x, c.y, cr, c.spin, 1);
-  }
-  if (g.pop) {
-    const pt = (now - g.pop.t) / 620;
-    if (pt >= 1) { g.pop = null; }
-    else {
-      ctx2.save();
-      ctx2.globalAlpha = 1 - pt;
-      ctx2.fillStyle = '#e0703a';
-      ctx2.font = '700 ' + (19 * gu).toFixed(1) + 'px "Microsoft YaHei", "PingFang SC", sans-serif';
-      ctx2.fillText('+1', g.pop.x - 10 * gu, g.pop.y - (10 + pt * 18) * gu);
-      ctx2.restore();
-    }
-  }
-  ctx2.fillStyle = 'rgba(58,52,46,.85)';
-  ctx2.font = '700 ' + (17 * gu).toFixed(1) + 'px "Microsoft YaHei", "PingFang SC", sans-serif';
-  ctx2.fillText(g.score + ' / ' + GAME_TARGET, 14 * gu, 28 * gu);
-  ctx2.restore();
-}
-
-function endGame(win) {
-  const g = game;
-  game = null;
-  pet.style.visibility = '';
-  pet.style.translate = '';
-  if (!g) return;
-  if (win) { react('turns', 900); spawnBubble(pickOne(['接满了！', '好厉害', '还想玩'])); }
-  else { spawnBubble('下次再来'); }
 }
 
 const trayEl = document.getElementById('tray');
@@ -2367,9 +2091,7 @@ function doTray(act) {
   else if (act === 'scale') { toggleMini(); }
   else if (act === 'pat') { patHead(); spawnBubble(pickLine('shy')); }
   else if (act === 'edge') { if (bridge && bridge.snapToEdge) bridge.snapToEdge(); }
-  else if (act === 'family') { startFamily(); }
   else if (act === 'dress') { nextOutfit(); }
-  else if (act === 'game') { startGame(); }
   else if (act === 'update') {
     spawnBubble('看看有没有新版…');
     if (bridge && bridge.checkUpdate) { try { bridge.checkUpdate(); } catch (e) {} }
