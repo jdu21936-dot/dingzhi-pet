@@ -1,13 +1,1 @@
-{
- "version": 59,
- "files": {
-  "index.html": 3920,
-  "pet.css": 7996,
-  "pet.js": 89019,
-  "char_a.png": 114002,
-  "char_b.png": 142580,
-  "char_c.png": 107613,
-  "char_d.png": 104554,
-  "duo.png": 246466
- }
-}
+{"version": 61, "files": {"index.html": 3920, "pet.css": 8136, "pet.js": 89019, "char_a.png": 114002, "char_b.png": 142580, "char_c.png": 107613, "char_d.png": 104554, "duo.png": 246466}}
