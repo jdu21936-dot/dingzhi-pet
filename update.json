@@ -1,6 +1,6 @@
 {
- "versionCode": 117,
- "versionName": "2.15",
+ "versionCode": 118,
+ "versionName": "2.16",
  "url": "https://raw.githubusercontent.com/jdu21936-dot/dingzhi-pet/main/dingzhi-pet.apk",
- "note": "白发、棕发两个角色换成更精细的立绘，并去掉外圈白边"
+ "note": "白发/棕发重新抠图：保住墨线轮廓，去掉外圈白边"
 }
