@@ -1,6 +1,6 @@
 {
- "versionCode": 118,
- "versionName": "2.16",
+ "versionCode": 119,
+ "versionName": "2.17",
  "url": "https://raw.githubusercontent.com/jdu21936-dot/dingzhi-pet/main/dingzhi-pet.apk",
- "note": "白发/棕发重新抠图：保住墨线轮廓，去掉外圈白边"
+ "note": "白发/棕发重新抠图：白描边改为逐层剥离，耳尖与发梢完整保留"
 }
